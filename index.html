@@ -582,6 +582,29 @@
       flex-shrink: 0;
     }
 
+    .source-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .source-badge.mr {
+      color: #68cf82;
+      background: rgba(104, 207, 130, 0.10);
+      border: 1px solid rgba(104, 207, 130, 0.30);
+    }
+
+    .source-badge.cf {
+      color: #e8943a;
+      background: rgba(232, 148, 58, 0.10);
+      border: 1px solid rgba(232, 148, 58, 0.30);
+    }
+
     .group-heading {
       display: flex;
       align-items: center;
@@ -1324,10 +1347,10 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"></div>
         <div class="brand-text">
-          <p class="eyebrow">Локальний інструмент · Modrinth API</p>
+          <p class="eyebrow">Локальний інструмент · Modrinth + CurseForge</p>
           <h1>Перевірка сумісності модів</h1>
-          <p>Встав посилання на моди з Modrinth — інструмент звірить версії гри та завантажувачі, і покаже, що з чим
-            сумісне.</p>
+          <p>Встав посилання на моди з Modrinth або CurseForge — інструмент звірить версії гри та завантажувачі, і
+            покаже, що з чим сумісне.</p>
         </div>
       </div>
       <div class="legend">
@@ -1351,9 +1374,12 @@
         <div class="card">
           <h2>Список модів <span class="num" id="modCountBadge">0</span></h2>
           <textarea id="urlInput"
-            placeholder="https://modrinth.com/mod/ribbits&#10;https://modrinth.com/mod/yungs-better-dungeons&#10;https://modrinth.com/mod/yungs-better-mineshafts&#10;https://modrinth.com/mod/yungs-better-jungle-temples"></textarea>
-          <p class="hint">По одному посиланню на рядок. Підійдуть як повні URL (modrinth.com/mod/...), так і просто
-            slug'и модів.</p>
+            placeholder="https://modrinth.com/mod/ribbits&#10;https://modrinth.com/mod/yungs-better-dungeons&#10;https://www.curseforge.com/minecraft/mc-mods/jei&#10;https://www.curseforge.com/minecraft/mc-mods/iron-chests"></textarea>
+          <p class="hint">По одному посиланню на рядок. Підтримуються посилання Modrinth (<code
+              style="font-size:11px;font-family:var(--font-mono);background:var(--surface-2);padding:1px 4px;border-radius:3px;">modrinth.com/mod/...</code>)
+            та CurseForge (<code
+              style="font-size:11px;font-family:var(--font-mono);background:var(--surface-2);padding:1px 4px;border-radius:3px;">curseforge.com/minecraft/mc-mods/...</code>).
+          </p>
           <div class="btn-row">
             <button class="primary" id="checkBtn">Перевірити сумісність</button>
             <button class="ghost small" id="clearBtn">Очистити</button>
@@ -1424,7 +1450,7 @@
       </div>
     </div>
 
-    <footer class="foot">працює повністю локально · дані завантажуються напряму з api.modrinth.com</footer>
+    <footer class="foot">працює повністю локально · Modrinth API + CurseForge via cfwidget.com</footer>
   </div>
 
   <div class="lightbox" id="lightbox">
@@ -1495,9 +1521,10 @@
   <script>
     (function () {
       const API = 'https://api.modrinth.com/v2';
+      const CF_API = 'https://api.cfwidget.com';
 
       const state = {
-        mods: [],           // {slug, url, project, versions, error, loading}
+        mods: [],           // {slug, cfPath, source, url, project, versions, error, loading}
         mode: 'manual',      // manual | auto
         selectedVersion: '',
         selectedLoader: '',
@@ -1557,13 +1584,25 @@
       const sharedBannerSub = document.getElementById('sharedBannerSub');
 
       // ---------- helpers ----------
-      function parseSlug(line) {
+      // Returns {slug, source:'modrinth'} | {cfPath, source:'curseforge'} | null
+      function parseEntry(line) {
         line = line.trim();
         if (!line) return null;
-        const m = line.match(/modrinth\.com\/(?:mod|plugin|datapack|resourcepack|shader)\/([^\/\s?#]+)/i);
-        if (m) return m[1];
-        if (/^[a-zA-Z0-9_-]+$/.test(line)) return line; // bare slug
+        // CurseForge full URL
+        const cfM = line.match(/(?:www\.)?curseforge\.com\/([^/]+\/[^/]+\/[^/\s?#]+)/i);
+        if (cfM) return { cfPath: cfM[1], source: 'curseforge' };
+        // Modrinth URL
+        const mrM = line.match(/modrinth\.com\/(?:mod|plugin|datapack|resourcepack|shader)\/([^\/\s?#]+)/i);
+        if (mrM) return { slug: mrM[1], source: 'modrinth' };
+        // bare slug → assume modrinth
+        if (/^[a-zA-Z0-9_-]+$/.test(line)) return { slug: line, source: 'modrinth' };
         return null;
+      }
+
+      // Legacy alias used internally
+      function parseSlug(line) {
+        const e = parseEntry(line);
+        return e && e.source === 'modrinth' ? e.slug : null;
       }
 
       function versionKey(v) {
@@ -1606,7 +1645,7 @@
       }
 
       async function fetchMod(slug) {
-        const record = { slug, url: 'https://modrinth.com/mod/' + slug, project: null, versions: null, error: null };
+        const record = { slug, source: 'modrinth', url: 'https://modrinth.com/mod/' + slug, project: null, versions: null, error: null };
         try {
           const [pRes, vRes] = await Promise.all([
             fetch(`${API}/project/${encodeURIComponent(slug)}`),
@@ -1623,22 +1662,93 @@
         return record;
       }
 
+      // Map CurseForge loader strings to normalized names matching Modrinth
+      const CF_LOADER_MAP = {
+        'forge': 'forge', 'neoforge': 'neoforge', 'fabric': 'fabric',
+        'quilt': 'quilt', 'bukkit': 'bukkit', 'spigot': 'spigot',
+        'paper': 'paper', 'purpur': 'purpur'
+      };
+      const CF_SKIP_TAGS = new Set(['client', 'server', 'java', 'java 8', 'java 11', 'java 17', 'java 21']);
+      const MC_VERSION_RE = /^\d+\.\d+(\.\d+)?$/;
+
+      function normalizeCFVersions(cfData) {
+        // cfwidget files[] each have a versions[] like ["Client","NeoForge","1.21.1"]
+        // We need to produce an array like Modrinth versions:
+        // [{loaders:[], game_versions:[]}]
+        const files = cfData.files || [];
+        return files.map(f => {
+          const loaders = [];
+          const gameVersions = [];
+          (f.versions || []).forEach(v => {
+            const lc = v.toLowerCase();
+            if (CF_SKIP_TAGS.has(lc)) return;
+            if (MC_VERSION_RE.test(v)) {
+              gameVersions.push(v);
+            } else if (CF_LOADER_MAP[lc]) {
+              loaders.push(CF_LOADER_MAP[lc]);
+            }
+            // else ignore unknown tags
+          });
+          return { loaders, game_versions: gameVersions };
+        });
+      }
+
+      // Convert cfwidget response to a Modrinth-compatible project shape
+      function cfToProject(cfData) {
+        return {
+          title: cfData.title || cfData.slug || '',
+          description: cfData.summary || '',
+          body: cfData.description || '',
+          icon_url: cfData.thumbnail || '',
+          // CurseForge doesn't expose client/server side info via cfwidget
+          client_side: 'unknown',
+          server_side: 'unknown',
+          gallery: [] // cfwidget does not expose gallery images
+        };
+      }
+
+      async function fetchCurseForgeMod(cfPath) {
+        const slug = cfPath.split('/').pop();
+        const record = { slug, cfPath, source: 'curseforge', url: 'https://www.curseforge.com/' + cfPath, project: null, versions: null, error: null };
+        try {
+          const res = await fetch(`${CF_API}/${cfPath}`);
+          if (!res.ok) throw new Error('Проєкт не знайдено (' + res.status + ')');
+          const cfData = await res.json();
+          if (cfData.error) throw new Error(cfData.error);
+          record.project = cfToProject(cfData);
+          record.versions = normalizeCFVersions(cfData);
+        } catch (e) {
+          record.error = e.message || 'Помилка завантаження CurseForge';
+        }
+        buildIndex(record);
+        return record;
+      }
+
       // ---------- main check flow ----------
       async function runCheck() {
         const lines = urlInput.value.split('\n');
-        const slugs = [];
+        const entries = [];
         const seen = new Set();
         lines.forEach(l => {
-          const s = parseSlug(l);
-          if (s && !seen.has(s)) { seen.add(s); slugs.push(s); }
+          const e = parseEntry(l);
+          if (!e) return;
+          const key = e.source + ':' + (e.slug || e.cfPath);
+          if (!seen.has(key)) { seen.add(key); entries.push(e); }
         });
-        if (slugs.length === 0) {
+        if (entries.length === 0) {
           fetchStatus.textContent = 'Не знайдено жодного коректного посилання/slug.';
           return;
         }
         checkBtn.disabled = true;
-        fetchStatus.textContent = `Завантаження ${slugs.length} мод(ів) з Modrinth...`;
-        const results = await Promise.all(slugs.map(fetchMod));
+        const mrCount = entries.filter(e => e.source === 'modrinth').length;
+        const cfCount = entries.filter(e => e.source === 'curseforge').length;
+        const parts = [];
+        if (mrCount) parts.push(`${mrCount} з Modrinth`);
+        if (cfCount) parts.push(`${cfCount} з CurseForge`);
+        fetchStatus.textContent = `Завантаження: ${parts.join(', ')}...`;
+        const results = await Promise.all(entries.map(e =>
+          e.source === 'curseforge' ? fetchCurseForgeMod(e.cfPath) : fetchMod(e.slug)
+        ));
         state.mods = results;
         checkBtn.disabled = false;
         const failed = results.filter(r => r.error).length;
@@ -1897,12 +2007,16 @@
         const icon = mod.project && mod.project.icon_url ? mod.project.icon_url : '';
         const side = mod.project ? sideInfo(mod.project) : null;
 
+        const sourceBadge = mod.source === 'curseforge'
+          ? `<span class="source-badge cf" title="CurseForge">CF</span>`
+          : `<span class="source-badge mr" title="Modrinth">MR</span>`;
         const head = document.createElement('div');
         head.className = 'mod-head';
         head.innerHTML = `
       <span class="mod-chevron">▶</span>
       ${icon ? `<img class="mod-icon" src="${icon}" alt="">` : `<span class="mod-icon"></span>`}
       <span class="mod-title">${escapeHtml(title)}</span>
+      ${sourceBadge}
       ${side ? `<span class="side-badge">${side.label}</span>` : ''}
       <span class="mod-tag ${st === 'unset' ? 'gray' : st}">${mod.error ? 'помилка' : statusLabel[st]}</span>
       <button class="mod-remove" title="Прибрати" data-slug="${mod.slug}">✕</button>
@@ -1955,7 +2069,7 @@
           <div class="full-desc-body${fullOpen ? ' open' : ''}" id="fulldesc-${mod.slug}">${renderMarkdown(body)}</div>
         ` : ''}
         <div class="detail-link-wrap">
-          <a class="detail-link" href="${mod.url}" target="_blank" rel="noopener">Відкрити на Modrinth ↗</a>
+          <a class="detail-link" href="${mod.url}" target="_blank" rel="noopener">Відкрити на ${mod.source === 'curseforge' ? 'CurseForge' : 'Modrinth'} ↗</a>
         </div>
       `;
         }
@@ -2282,7 +2396,14 @@
       }
 
       function generateShareLink(by) {
-        const payload = { v: 1, slugs: state.mods.map(m => m.slug) };
+        // Store source info alongside slug so CF mods can be restored
+        const payload = {
+          v: 2,
+          mods: state.mods.map(m => m.source === 'curseforge'
+            ? { cf: m.cfPath }
+            : { s: m.slug }
+          )
+        };
         if (state.selectedVersion) payload.ver = state.selectedVersion;
         if (state.selectedLoader) payload.loader = state.selectedLoader;
         if (by) payload.by = by;
@@ -2354,9 +2475,21 @@
           fetchStatus.textContent = 'Не вдалося розпізнати посилання поділу.';
           return false;
         }
-        if (!data || !Array.isArray(data.slugs) || !data.slugs.length) return false;
 
-        urlInput.value = data.slugs.map(s => 'https://modrinth.com/mod/' + s).join('\n');
+        // Support v2 format (mods array) and v1 legacy (slugs array)
+        let lines = [];
+        if (data.v === 2 && Array.isArray(data.mods) && data.mods.length) {
+          lines = data.mods.map(m =>
+            m.cf ? 'https://www.curseforge.com/' + m.cf : 'https://modrinth.com/mod/' + m.s
+          );
+        } else if (Array.isArray(data.slugs) && data.slugs.length) {
+          // legacy v1
+          lines = data.slugs.map(s => 'https://modrinth.com/mod/' + s);
+        } else {
+          return false;
+        }
+
+        urlInput.value = lines.join('\n');
         await runCheck();
 
         if (data.ver) { state.selectedVersion = data.ver; versionSelect.value = data.ver; }
@@ -2377,7 +2510,7 @@
           const data = JSON.parse(text);
           if (!data.mods || !Array.isArray(data.mods)) throw new Error('Невірний формат файлу');
           state.mods = data.mods.map(m => {
-            const rec = { slug: m.slug, url: m.url, project: m.project, versions: m.versions, error: m.error || null };
+            const rec = { slug: m.slug, cfPath: m.cfPath || null, source: m.source || 'modrinth', url: m.url, project: m.project, versions: m.versions, error: m.error || null };
             buildIndex(rec);
             return rec;
           });
