@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Перевірка сумісності модів</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #12151b;
+      --surface: #191d25;
+      --surface-2: #20252f;
+      --border: #2a3140;
+      --text: #e7ebf1;
+      --text-muted: #8b93a3;
+      --text-faint: #5c6472;
+      --accent: #5b8dd9;
+      --accent-dim: #3d6199;
+      --green: #68cf82;
+      --green-bg: rgba(104, 207, 130, 0.12);
+      --red: #e5636b;
+      --red-bg: rgba(229, 99, 107, 0.12);
+      --yellow: #e8b84b;
+      --yellow-bg: rgba(232, 184, 75, 0.12);
+      --gray: #6b7280;
+      --radius: 10px;
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 34px 34px;
+      background-position: -1px -1px;
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 900px 500px at 50% -10%, rgba(91, 141, 217, 0.10), transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 40px 32px 90px;
+    }
+
+    @media (min-width:1600px) {
+      .wrap {
+        max-width: 1600px;
+        padding: 48px 40px 100px;
+      }
+    }
+
+    @media (max-width:600px) {
+      .wrap {
+        padding: 24px 14px 60px;
+      }
+    }
+
+    header.top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, var(--accent) 0 50%, var(--accent-dim) 50% 100%);
+      position: relative;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15), 0 4px 14px rgba(91, 141, 217, 0.35);
+    }
+
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 8px),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 8px);
+      opacity: 0.5;
+    }
+
+    .brand-text .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 4px;
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text p {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      max-width: 520px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .legend .item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .panels {
+      display: grid;
+      grid-template-columns: minmax(340px, 420px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panels>div:first-child {
+      position: sticky;
+      top: 24px;
+    }
+
+    @media (max-width:960px) {
+      .panels {
+        grid-template-columns: 1fr;
+      }
+
+      .panels>div:first-child {
+        position: static;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card+.card {
+      margin-top: 20px;
+    }
+
+    .card h2 {
+      font-family: var(--font-display);
+      font-size: 15px;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card h2 .num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      background: rgba(91, 141, 217, 0.12);
+      border: 1px solid rgba(91, 141, 217, 0.3);
+      border-radius: 4px;
+      padding: 1px 6px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 12px;
+      line-height: 1.55;
+    }
+
+    textarea:focus,
+    select:focus,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    textarea::placeholder {
+      color: var(--text-faint);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-faint);
+      margin: 8px 0 0;
+      line-height: 1.5;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 13px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    button:hover {
+      border-color: var(--accent-dim);
+      background: #242a35;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0d1117;
+    }
+
+    button.primary:hover {
+      background: #6f9de0;
+    }
+
+    button.ghost {
+      background: transparent;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.small {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .mode-toggle {
+      display: flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 14px;
+    }
+
+    .mode-toggle button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+    }
+
+    .mode-toggle button.active {
+      background: var(--accent);
+      color: #0d1117;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 9px 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .summary-strip {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .summary-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #autoResults {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rank-row.best {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px var(--green) inset;
+    }
+
+    .rank-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .rank-badge {
+      font-size: 10.5px;
+      color: var(--bg);
+      background: var(--text-muted);
+      border-radius: 20px;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .rank-row.best .rank-badge {
+      background: var(--green);
+    }
+
+    .rank-bar-wrap {
+      flex: 1;
+      min-width: 120px;
+      height: 6px;
+      background: var(--bg);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .rank-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+    }
+
+    .rank-row.best .rank-bar {
+      background: var(--green);
+    }
+
+    .rank-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    #modList {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .mod-row {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .mod-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .mod-head:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px transparent;
+    }
+
+    .status-dot.green {
+      background: var(--green);
+    }
+
+    .status-dot.red {
+      background: var(--red);
+    }
+
+    .status-dot.yellow {
+      background: var(--yellow);
+    }
+
+    .status-dot.gray {
+      background: var(--gray);
+    }
+
+    .mod-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      background: var(--bg);
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .mod-title {
+      font-weight: 600;
+      font-size: 14px;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mod-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .mod-tag.green {
+      color: var(--green);
+      background: var(--green-bg);
+      border: 1px solid rgba(104, 207, 130, 0.35);
+    }
+
+    .mod-tag.red {
+      color: var(--red);
+      background: var(--red-bg);
+      border: 1px solid rgba(229, 99, 107, 0.35);
+    }
+
+    .mod-tag.yellow {
+      color: var(--yellow);
+      background: var(--yellow-bg);
+      border: 1px solid rgba(232, 184, 75, 0.35);
+    }
+
+    .mod-tag.gray {
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+
+    .side-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .group-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-faint);
+      margin: 18px 0 8px;
+    }
+
+    .group-heading:first-child {
+      margin-top: 0;
+    }
+
+    .group-heading .line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .group-heading .count {
+      color: var(--text-muted);
+    }
+
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .group-toggle {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px;
+    }
+
+    .group-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 16px;
+      white-space: nowrap;
+    }
+
+    .group-toggle button.active {
+      background: var(--accent);
+      color: #0d1117;
+    }
+
+    .group-toggle button:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: transparent;
+    }
+
+    .mod-chevron {
+      color: var(--text-faint);
+      font-size: 12px;
+      transition: transform 0.15s;
+      flex-shrink: 0;
+    }
+
+    .mod-row.open .mod-chevron {
+      transform: rotate(90deg);
+    }
+
+    .mod-remove {
+      color: var(--text-faint);
+      background: none;
+      border: none;
+      font-size: 15px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .mod-remove:hover {
+      color: var(--red);
+    }
+
+    .mod-detail {
+      display: none;
+      padding: 0 13px 14px 46px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .mod-row.open .mod-detail {
+      display: block;
+      padding-top: 12px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media(max-width:520px) {
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .detail-desc {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.55;
+      margin: 0 0 10px;
+    }
+
+    .full-desc-toggle {
+      margin: 0 0 14px;
+    }
+
+    .full-desc-body {
+      display: none;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.65;
+      margin: 10px 0 14px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .full-desc-body.open {
+      display: block;
+    }
+
+    .full-desc-body h1,
+    .full-desc-body h2,
+    .full-desc-body h3 {
+      font-family: var(--font-display);
+      color: var(--text);
+      margin: 14px 0 6px;
+    }
+
+    .full-desc-body h1:first-child,
+    .full-desc-body h2:first-child,
+    .full-desc-body h3:first-child {
+      margin-top: 0;
+    }
+
+    .full-desc-body p {
+      margin: 0 0 10px;
+    }
+
+    .full-desc-body ul,
+    .full-desc-body ol {
+      margin: 0 0 10px;
+      padding-left: 20px;
+    }
+
+    .full-desc-body li {
+      margin: 2px 0;
+    }
+
+    .full-desc-body a {
+      color: var(--accent);
+    }
+
+    .full-desc-body code {
+      font-family: var(--font-mono);
+      background: var(--surface-2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .full-desc-body img {
+      max-width: 100%;
+      border-radius: 6px;
+      margin: 6px 0;
+    }
+
+    .full-desc-body strong {
+      color: var(--text);
+    }
+
+    .full-desc-body center {
+      display: block;
+      text-align: center;
+      margin: 8px 0;
+    }
+
+    .full-desc-body div {
+      max-width: 100%;
+    }
+
+    .full-desc-body blockquote {
+      margin: 10px 0;
+      padding: 8px 14px;
+      border-left: 3px solid var(--accent-dim);
+      background: var(--surface-2);
+      border-radius: 0 6px 6px 0;
+      color: var(--text-muted);
+    }
+
+    .full-desc-body hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
+    }
+
+    .full-desc-body table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 10px 0;
+      font-size: 12.5px;
+    }
+
+    .full-desc-body th,
+    .full-desc-body td {
+      border: 1px solid var(--border);
+      padding: 6px 9px;
+      text-align: left;
+    }
+
+    .full-desc-body th {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .full-desc-body iframe {
+      max-width: 100%;
+    }
+
+    /* custom scrollbars */
+    html {
+      scrollbar-color: #333c4a var(--bg);
+      scrollbar-width: thin;
+    }
+
+    ::-webkit-scrollbar {
+      width: 11px;
+      height: 11px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #2e3644;
+      border-radius: 20px;
+      border: 2px solid var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-dim);
+    }
+
+    .full-desc-body,
+    textarea {
+      scrollbar-width: thin;
+      scrollbar-color: #333c4a var(--surface);
+    }
+
+    .full-desc-body::-webkit-scrollbar,
+    textarea::-webkit-scrollbar {
+      width: 9px;
+    }
+
+    .full-desc-body::-webkit-scrollbar-thumb,
+    textarea::-webkit-scrollbar-thumb {
+      background: #37414f;
+      border: 2px solid var(--surface);
+      border-radius: 20px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .gallery-thumb {
+      position: relative;
+      aspect-ratio: 16/9;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: zoom-in;
+      padding: 0;
+    }
+
+    .gallery-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s;
+    }
+
+    .gallery-thumb:hover img {
+      transform: scale(1.06);
+    }
+
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(8, 10, 14, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      flex-direction: column;
+      gap: 12px;
+      user-select: none;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 92vw;
+      max-height: 74vh;
+      min-width: 280px;
+      min-height: 180px;
+      position: relative;
+    }
+
+    .lightbox-stage img {
+      display: block;
+      max-width: min(1400px, 92vw);
+      max-height: 74vh;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease-in-out;
+      opacity: 1;
+    }
+
+    .lightbox-stage img.loading {
+      opacity: 0;
+    }
+
+    .lightbox-caption {
+      color: var(--text);
+      font-size: 13.5px;
+      text-align: center;
+      max-width: 640px;
+    }
+
+    .lightbox-caption .lc-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .lightbox-caption .lc-title {
+      font-weight: 600;
+      font-family: var(--font-display);
+    }
+
+    .lightbox-caption .lc-desc {
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 18px;
+      right: 22px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      z-index: 101;
+    }
+
+    .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      z-index: 101;
+    }
+
+    .lightbox-nav.prev {
+      left: 18px;
+    }
+
+    .lightbox-nav.next {
+      right: 18px;
+    }
+
+    .detail-block h4 {
+      margin: 0 0 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .chip-set {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .chip.dim {
+      color: var(--text-faint);
+    }
+
+    .detail-link-wrap {
+      text-align: center;
+      margin-top: 14px;
+    }
+
+    .detail-link {
+      font-size: 12px;
+      display: inline-block;
+    }
+
+    .retry-inline {
+      margin-top: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 10px;
+      color: var(--text-faint);
+      font-size: 13px;
+    }
+
+    .empty-state .glyph {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text-faint);
+    }
+
+    .status-line {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-faint);
+      margin-top: 10px;
+      min-height: 16px;
+    }
+
+    footer.foot {
+      margin-top: 36px;
+      text-align: center;
+      color: var(--text-faint);
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+    }
+
+    input[type=file] {
+      display: none;
+    }
+
+    /* ---------- head icons (skin avatars) ---------- */
+    .head-icon {
+      display: inline-block;
+      vertical-align: middle;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      image-rendering: pixelated;
+      flex-shrink: 0;
+    }
+
+    .head-icon.ely-head img {
+      position: absolute;
+      image-rendering: pixelated;
+      top: 0;
+      left: 0;
+    }
+
+    .head-icon.mc-head img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    .head-icon.head-fallback::before {
+      content: "?";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      color: var(--text-faint);
+      font-size: 14px;
+    }
+
+    /* ---------- shared-by banner ---------- */
+    .shared-banner {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--accent-dim);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 0 1px rgba(91, 141, 217, 0.15) inset;
+    }
+
+    .shared-banner .sb-text .sb-title {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .shared-banner .sb-text .sb-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-family: var(--font-mono);
+    }
+
+    /* ---------- share modal ---------- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(8, 10, 14, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 420px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 15px;
+    }
+
+    .modal-close {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      font-size: 14px;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 18px;
+    }
+
+    .share-choice-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .share-choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .share-choice-btn .sc-icon {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    .share-choice-btn .sc-title {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .share-choice-btn .sc-sub {
+      font-size: 11.5px;
+      color: var(--text-faint);
+      font-family: var(--font-mono);
+    }
+
+    #shareNickForm .field {
+      margin-bottom: 14px;
+    }
+
+    #shareNickForm input[type=text] {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 9px 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .service-toggle {
+      display: flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .service-toggle button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+    }
+
+    .service-toggle button.active {
+      background: var(--accent);
+      color: #0d1117;
+    }
+
+    .avatar-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      margin-bottom: 16px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    .avatar-preview .ap-empty {
+      font-size: 12px;
+      color: var(--text-faint);
+      font-family: var(--font-mono);
+    }
+
+    .avatar-preview .ap-nick {
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .share-link-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .share-link-row input {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 9px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <header class="top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-text">
+          <p class="eyebrow">Локальний інструмент · Modrinth API</p>
+          <h1>Перевірка сумісності модів</h1>
+          <p>Встав посилання на моди з Modrinth — інструмент звірить версії гри та завантажувачі, і покаже, що з чим
+            сумісне.</p>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="item"><span class="swatch" style="background:var(--green)"></span>сумісний</span>
+        <span class="item"><span class="swatch" style="background:var(--yellow)"></span>частково</span>
+        <span class="item"><span class="swatch" style="background:var(--red)"></span>несумісний</span>
+      </div>
+    </header>
+
+    <div class="shared-banner" id="sharedBanner">
+      <div class="sb-avatar" id="sharedBannerAvatar"></div>
+      <div class="sb-text">
+        <div class="sb-title" id="sharedBannerTitle">Список модів, яким поділилися</div>
+        <div class="sb-sub" id="sharedBannerSub"></div>
+      </div>
+    </div>
+
+    <div class="panels">
+      <!-- LEFT: input -->
+      <div>
+        <div class="card">
+          <h2>Список модів <span class="num" id="modCountBadge">0</span></h2>
+          <textarea id="urlInput"
+            placeholder="https://modrinth.com/mod/ribbits&#10;https://modrinth.com/mod/yungs-better-dungeons&#10;https://modrinth.com/mod/yungs-better-mineshafts&#10;https://modrinth.com/mod/yungs-better-jungle-temples"></textarea>
+          <p class="hint">По одному посиланню на рядок. Підійдуть як повні URL (modrinth.com/mod/...), так і просто
+            slug'и модів.</p>
+          <div class="btn-row">
+            <button class="primary" id="checkBtn">Перевірити сумісність</button>
+            <button class="ghost small" id="clearBtn">Очистити</button>
+          </div>
+          <p class="status-line" id="fetchStatus"></p>
+        </div>
+
+        <div class="card">
+          <h2>Поділитися</h2>
+          <div class="btn-row" style="margin-top:0;">
+            <button id="shareBtn">🔗 Поділитися</button>
+            <button id="loadBtnTrigger">📂 Завантажити файл</button>
+            <input type="file" id="loadInput" accept="application/json">
+          </div>
+          <p class="hint">Створює посилання на поточний список модів. За бажанням можна додати свій нікнейм — тоді
+            той, хто відкриє посилання, побачить, хто поділився, разом з іконкою скіна.</p>
+        </div>
+      </div>
+
+      <!-- RIGHT: filters + results -->
+      <div>
+        <div class="card">
+          <h2>Фільтр сумісності</h2>
+          <div class="mode-toggle">
+            <button id="modeManualBtn" class="active">Ручний</button>
+            <button id="modeAutoBtn">Автоматичний</button>
+          </div>
+
+          <div id="manualPanel">
+            <div class="filter-row">
+              <div class="field">
+                <label for="versionSelect">Версія гри</label>
+                <select id="versionSelect">
+                  <option value="">—</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="loaderSelect">Завантажувач</label>
+                <select id="loaderSelect">
+                  <option value="">—</option>
+                </select>
+              </div>
+            </div>
+            <div class="summary-strip" id="manualSummary"></div>
+          </div>
+
+          <div id="autoPanel" style="display:none;">
+            <p class="hint" style="margin-top:0;">Показує комбінації «версія + завантажувач», відсортовані за кількістю
+              сумісних модів.</p>
+            <div id="autoResults"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="list-header">
+            <h2 style="margin:0;">Моди <span class="num" id="modListCount">0</span></h2>
+            <div class="group-toggle" id="listControls" style="display:none;">
+              <button id="groupAllBtn" class="active">Разом</button>
+              <button id="groupSplitBtn">Client / Server</button>
+            </div>
+          </div>
+          <div id="modList"></div>
+          <div class="empty-state" id="emptyState">
+            <span class="glyph">▢ ▢ ▢</span>
+            Встав посилання зліва і натисни «Перевірити сумісність»
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="foot">працює повністю локально · дані завантажуються напряму з api.modrinth.com</footer>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose" title="Закрити (Esc)">✕</button>
+    <button class="lightbox-nav prev" id="lightboxPrev" title="Попереднє (← / прокрутка)">‹</button>
+    <div class="lightbox-stage"><img id="lightboxImg" src="" alt=""></div>
+    <div class="lightbox-caption">
+      <div class="lc-counter" id="lightboxCounter"></div>
+      <div class="lc-title" id="lightboxTitle"></div>
+      <div class="lc-desc" id="lightboxDesc"></div>
+    </div>
+    <button class="lightbox-nav next" id="lightboxNext" title="Наступне (→ / прокрутка)">›</button>
+  </div>
+
+  <div class="modal-overlay" id="shareModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Поділитися списком модів</h3>
+        <button class="modal-close" id="shareModalClose" title="Закрити (Esc)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="share-choice-row" id="shareStepChoice">
+          <button class="share-choice-btn" id="shareJustBtn" type="button">
+            <span class="sc-icon">🔗</span>
+            <span class="sc-title">Просто поділитися</span>
+            <span class="sc-sub">Посилання без нікнейму</span>
+          </button>
+          <button class="share-choice-btn" id="shareWithNickBtn" type="button">
+            <span class="sc-icon">🧑</span>
+            <span class="sc-title">Поділитися з нікнеймом</span>
+            <span class="sc-sub">Покаже, хто поділився, з іконкою скіна</span>
+          </button>
+        </div>
+
+        <div id="shareNickForm" style="display:none;">
+          <div class="field">
+            <label for="shareNickInput">Нікнейм</label>
+            <input type="text" id="shareNickInput" placeholder="Steve" autocomplete="off">
+          </div>
+          <div class="field">
+            <label>Акаунт</label>
+            <div class="service-toggle">
+              <button type="button" class="active" id="serviceMicrosoftBtn">Microsoft</button>
+              <button type="button" id="serviceElyBtn">Ely.by</button>
+            </div>
+          </div>
+          <div class="avatar-preview" id="avatarPreview">
+            <span class="ap-empty">Введи нікнейм для перегляду іконки</span>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="ghost small" id="shareNickBack" type="button">← Назад</button>
+            <button class="primary" id="shareNickConfirm" type="button">Створити посилання</button>
+          </div>
+        </div>
+
+        <div id="shareResult" style="display:none;">
+          <p class="hint" style="margin-top:0;">Ось посилання — скопіюй і надішли:</p>
+          <div class="share-link-row">
+            <input type="text" id="shareLinkOutput" readonly>
+            <button class="primary small" id="shareLinkCopy" type="button">Копіювати</button>
+          </div>
+          <p class="status-line" id="shareCopyStatus"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const API = 'https://api.modrinth.com/v2';
+
+      const state = {
+        mods: [],           // {slug, url, project, versions, error, loading}
+        mode: 'manual',      // manual | auto
+        selectedVersion: '',
+        selectedLoader: '',
+        openSlug: null,
+        groupMode: 'all',    // all | split
+        openFullDesc: new Set(),
+        shareService: 'microsoft', // microsoft | ely
+        sharedBy: null
+      };
+
+      // ---------- DOM refs ----------
+      const urlInput = document.getElementById('urlInput');
+      const checkBtn = document.getElementById('checkBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const fetchStatus = document.getElementById('fetchStatus');
+      const modCountBadge = document.getElementById('modCountBadge');
+      const modListCount = document.getElementById('modListCount');
+      const modListEl = document.getElementById('modList');
+      const emptyState = document.getElementById('emptyState');
+      const listControls = document.getElementById('listControls');
+      const groupAllBtn = document.getElementById('groupAllBtn');
+      const groupSplitBtn = document.getElementById('groupSplitBtn');
+      const versionSelect = document.getElementById('versionSelect');
+      const loaderSelect = document.getElementById('loaderSelect');
+      const manualSummary = document.getElementById('manualSummary');
+      const autoResults = document.getElementById('autoResults');
+      const modeManualBtn = document.getElementById('modeManualBtn');
+      const modeAutoBtn = document.getElementById('modeAutoBtn');
+      const manualPanel = document.getElementById('manualPanel');
+      const autoPanel = document.getElementById('autoPanel');
+      const shareBtn = document.getElementById('shareBtn');
+      const loadBtnTrigger = document.getElementById('loadBtnTrigger');
+      const loadInput = document.getElementById('loadInput');
+
+      // share modal refs
+      const shareModal = document.getElementById('shareModal');
+      const shareModalClose = document.getElementById('shareModalClose');
+      const shareStepChoice = document.getElementById('shareStepChoice');
+      const shareNickForm = document.getElementById('shareNickForm');
+      const shareResult = document.getElementById('shareResult');
+      const shareJustBtn = document.getElementById('shareJustBtn');
+      const shareWithNickBtn = document.getElementById('shareWithNickBtn');
+      const shareNickInput = document.getElementById('shareNickInput');
+      const serviceMicrosoftBtn = document.getElementById('serviceMicrosoftBtn');
+      const serviceElyBtn = document.getElementById('serviceElyBtn');
+      const avatarPreview = document.getElementById('avatarPreview');
+      const shareNickBack = document.getElementById('shareNickBack');
+      const shareNickConfirm = document.getElementById('shareNickConfirm');
+      const shareLinkOutput = document.getElementById('shareLinkOutput');
+      const shareLinkCopy = document.getElementById('shareLinkCopy');
+      const shareCopyStatus = document.getElementById('shareCopyStatus');
+
+      // shared-by banner refs
+      const sharedBanner = document.getElementById('sharedBanner');
+      const sharedBannerAvatar = document.getElementById('sharedBannerAvatar');
+      const sharedBannerTitle = document.getElementById('sharedBannerTitle');
+      const sharedBannerSub = document.getElementById('sharedBannerSub');
+
+      // ---------- helpers ----------
+      function parseSlug(line) {
+        line = line.trim();
+        if (!line) return null;
+        const m = line.match(/modrinth\.com\/(?:mod|plugin|datapack|resourcepack|shader)\/([^\/\s?#]+)/i);
+        if (m) return m[1];
+        if (/^[a-zA-Z0-9_-]+$/.test(line)) return line; // bare slug
+        return null;
+      }
+
+      function versionKey(v) {
+        // splits into comparable numeric chunks; snapshots/odd strings sort after normal releases
+        const parts = v.split(/[.\-]/).map(p => {
+          const n = parseInt(p, 10);
+          return isNaN(n) ? -1 : n;
+        });
+        return parts;
+      }
+      function compareVersionsDesc(a, b) {
+        const pa = versionKey(a), pb = versionKey(b);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i++) {
+          const x = pa[i] ?? 0, y = pb[i] ?? 0;
+          if (x !== y) return y - x;
+        }
+        return b.localeCompare(a);
+      }
+
+      function buildIndex(mod) {
+        const loaders = new Set();
+        const gameVersions = new Set();
+        const pairs = new Set();
+        const loaderToVersions = {}; // loader -> Set(versions)
+        if (mod.versions) {
+          mod.versions.forEach(v => {
+            (v.loaders || []).forEach(l => {
+              loaders.add(l);
+              loaderToVersions[l] = loaderToVersions[l] || new Set();
+              (v.game_versions || []).forEach(gv => loaderToVersions[l].add(gv));
+            });
+            (v.game_versions || []).forEach(gv => {
+              gameVersions.add(gv);
+              (v.loaders || []).forEach(l => pairs.add(l + '|' + gv));
+            });
+          });
+        }
+        mod.index = { loaders, gameVersions, pairs, loaderToVersions };
+      }
+
+      async function fetchMod(slug) {
+        const record = { slug, url: 'https://modrinth.com/mod/' + slug, project: null, versions: null, error: null };
+        try {
+          const [pRes, vRes] = await Promise.all([
+            fetch(`${API}/project/${encodeURIComponent(slug)}`),
+            fetch(`${API}/project/${encodeURIComponent(slug)}/version`)
+          ]);
+          if (!pRes.ok) throw new Error('Проєкт не знайдено (' + pRes.status + ')');
+          if (!vRes.ok) throw new Error('Не вдалося отримати версії (' + vRes.status + ')');
+          record.project = await pRes.json();
+          record.versions = await vRes.json();
+        } catch (e) {
+          record.error = e.message || 'Помилка завантаження';
+        }
+        buildIndex(record);
+        return record;
+      }
+
+      // ---------- main check flow ----------
+      async function runCheck() {
+        const lines = urlInput.value.split('\n');
+        const slugs = [];
+        const seen = new Set();
+        lines.forEach(l => {
+          const s = parseSlug(l);
+          if (s && !seen.has(s)) { seen.add(s); slugs.push(s); }
+        });
+        if (slugs.length === 0) {
+          fetchStatus.textContent = 'Не знайдено жодного коректного посилання/slug.';
+          return;
+        }
+        checkBtn.disabled = true;
+        fetchStatus.textContent = `Завантаження ${slugs.length} мод(ів) з Modrinth...`;
+        const results = await Promise.all(slugs.map(fetchMod));
+        state.mods = results;
+        checkBtn.disabled = false;
+        const failed = results.filter(r => r.error).length;
+        fetchStatus.textContent = failed
+          ? `Готово. ${results.length - failed} з ${results.length} завантажено успішно.`
+          : `Готово. Завантажено ${results.length} мод(ів).`;
+        afterModsLoaded();
+      }
+
+      function afterModsLoaded() {
+        populateFilterOptions();
+        render();
+      }
+
+      function populateFilterOptions() {
+        const versions = new Set();
+        const loaders = new Set();
+        state.mods.forEach(m => {
+          if (!m.index) buildIndex(m);
+          m.index.gameVersions.forEach(v => versions.add(v));
+          m.index.loaders.forEach(l => loaders.add(l));
+        });
+        const sortedVersions = [...versions].sort(compareVersionsDesc);
+        const sortedLoaders = [...loaders].sort();
+
+        const prevV = state.selectedVersion, prevL = state.selectedLoader;
+        versionSelect.innerHTML = '<option value="">— оберіть версію —</option>' +
+          sortedVersions.map(v => `<option value="${v}">${v}</option>`).join('');
+        loaderSelect.innerHTML = '<option value="">— оберіть завантажувач —</option>' +
+          sortedLoaders.map(l => `<option value="${l}">${capitalize(l)}</option>`).join('');
+
+        if (sortedVersions.includes(prevV)) versionSelect.value = prevV; else state.selectedVersion = '';
+        if (sortedLoaders.includes(prevL)) loaderSelect.value = prevL; else state.selectedLoader = '';
+      }
+
+      function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+      function sideInfo(project) {
+        // Modrinth values: "required" | "optional" | "unsupported" | "unknown"
+        const c = project && project.client_side || 'unknown';
+        const s = project && project.server_side || 'unknown';
+        const has = v => v === 'required' || v === 'optional';
+        const clientOk = has(c), serverOk = has(s);
+        let key, label;
+        if (clientOk && serverOk) { key = 'both'; label = '🖥️ Клієнт + 🌐 Сервер'; }
+        else if (clientOk) { key = 'client'; label = '🖥️ Тільки клієнт'; }
+        else if (serverOk) { key = 'server'; label = '🌐 Тільки сервер'; }
+        else { key = 'unknown'; label = '❔ Не вказано'; }
+        return { key, label, client: c, server: s };
+      }
+
+      // very small markdown -> html converter (headers, bold/italic, links, images, lists, code, line breaks)
+      function sanitizeHtml(html) {
+        html = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+        html = html.replace(/<style[\s\S]*?<\/style>/gi, '');
+        html = html.replace(/<iframe[\s\S]*?<\/iframe>/gi, '');
+        html = html.replace(/<\/?(object|embed|link|meta|form|input|button)[^>]*>/gi, '');
+        html = html.replace(/\son\w+\s*=\s*"[^"]*"/gi, '');
+        html = html.replace(/\son\w+\s*=\s*'[^']*'/gi, '');
+        html = html.replace(/(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+        return html;
+      }
+
+      // Modrinth "body" content is usually a markdown/HTML mix (some pages embed raw
+      // HTML like <center>/<div> directly). We sanitize dangerous tags, then apply
+      // markdown syntax on top, and only auto-wrap plain text lines in <p> — anything
+      // that's already an HTML block is left as-is instead of being escaped.
+      function renderMarkdown(md) {
+        if (!md) return '';
+        let html = sanitizeHtml(md);
+        html = html.replace(/```([\s\S]*?)```/g, (m, code) => `<pre><code>${escapeHtml(code)}</code></pre>`);
+        html = html.replace(/`([^`]+)`/g, (m, code) => `<code>${escapeHtml(code)}</code>`);
+        html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, '<img src="$2" alt="$1" loading="lazy">');
+        html = html.replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+        html = html.replace(/^######\s+(.*)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^#####\s+(.*)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^####\s+(.*)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^###\s+(.*)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^##\s+(.*)$/gm, '<h2>$1</h2>');
+        html = html.replace(/^#\s+(.*)$/gm, '<h1>$1</h1>');
+        html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        // lists: group consecutive "- " or "* " lines into <ul>
+        html = html.replace(/(?:^|\n)((?:[-*]\s+.*(?:\n|$))+)/g, (m, block) => {
+          const items = block.trim().split('\n').map(l => l.replace(/^[-*]\s+/, '').trim());
+          return '\n<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>\n';
+        });
+        // wrap loose plain-text lines in <p>; leave existing HTML blocks alone
+        html = html.split(/\n{2,}/).map(block => {
+          block = block.trim();
+          if (!block) return '';
+          if (/^</.test(block)) return block;
+          return `<p>${block.replace(/\n/g, '<br>')}</p>`;
+        }).join('\n');
+
+        // ensure all HTML tags are balanced & closed so they don't swallow outer DOM elements
+        try {
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          return doc.body.innerHTML;
+        } catch (e) {
+          return html;
+        }
+      }
+
+      // ---------- status computation ----------
+      function modStatus(mod, gameVersion, loader) {
+        if (mod.error) return 'gray';
+        if (!gameVersion && !loader) return 'unset';
+        const idx = mod.index;
+        const exact = gameVersion && loader ? idx.pairs.has(loader + '|' + gameVersion) : null;
+        const loaderOk = loader ? idx.loaders.has(loader) : true;
+        const versionOk = gameVersion ? idx.gameVersions.has(gameVersion) : true;
+
+        if (gameVersion && loader) {
+          if (exact) return 'green';
+          if (loaderOk || versionOk) return 'yellow';
+          return 'red';
+        } else if (loader) {
+          return loaderOk ? 'green' : 'red';
+        } else if (gameVersion) {
+          return versionOk ? 'green' : 'red';
+        }
+        return 'unset';
+      }
+
+      const statusLabel = { green: 'Сумісний', yellow: 'Частково', red: 'Несумісний', gray: 'Помилка', unset: '—' };
+
+      // ---------- render ----------
+      function render() {
+        modCountBadge.textContent = state.mods.length;
+        modListCount.textContent = state.mods.length;
+        emptyState.style.display = state.mods.length ? 'none' : 'block';
+        listControls.style.display = state.mods.length ? 'flex' : 'none';
+        groupAllBtn.classList.toggle('active', state.groupMode === 'all');
+        groupSplitBtn.classList.toggle('active', state.groupMode === 'split');
+
+        manualPanel.style.display = state.mode === 'manual' ? 'block' : 'none';
+        autoPanel.style.display = state.mode === 'auto' ? 'block' : 'none';
+        modeManualBtn.classList.toggle('active', state.mode === 'manual');
+        modeAutoBtn.classList.toggle('active', state.mode === 'auto');
+
+        renderManualSummary();
+        renderAuto();
+        renderModList();
+      }
+
+      function renderManualSummary() {
+        manualSummary.innerHTML = '';
+        if (!state.mods.length) return;
+        const counts = { green: 0, yellow: 0, red: 0, gray: 0 };
+        state.mods.forEach(m => {
+          const st = modStatus(m, state.selectedVersion, state.selectedLoader);
+          if (st === 'unset') return;
+          counts[st] = (counts[st] || 0) + 1;
+        });
+        const map = [['green', 'Сумісні'], ['yellow', 'Частково'], ['red', 'Несумісні'], ['gray', 'Помилки']];
+        map.forEach(([k, label]) => {
+          if (counts[k] === undefined) return;
+          const pill = document.createElement('div');
+          pill.className = 'summary-pill';
+          pill.style.color = `var(--${k === 'gray' ? 'text-muted' : k})`;
+          pill.style.borderColor = k === 'gray' ? 'var(--border)' : `var(--${k})`;
+          pill.innerHTML = `<span class="swatch" style="background:var(--${k === 'gray' ? 'gray' : k})"></span>${label}: ${counts[k]}`;
+          manualSummary.appendChild(pill);
+        });
+      }
+
+      function renderAuto() {
+        autoResults.innerHTML = '';
+        if (!state.mods.length) return;
+        const validMods = state.mods.filter(m => !m.error);
+        if (!validMods.length) {
+          autoResults.innerHTML = '<p class="hint" style="margin:0;">Немає успішно завантажених модів для аналізу.</p>';
+          return;
+        }
+        const comboCount = new Map(); // "loader|version" -> count
+        validMods.forEach(m => {
+          m.index.pairs.forEach(pair => {
+            comboCount.set(pair, (comboCount.get(pair) || 0) + 1);
+          });
+        });
+        const entries = [...comboCount.entries()]
+          .map(([pair, count]) => {
+            const [loader, version] = pair.split('|');
+            return { loader, version, count };
+          })
+          .sort((a, b) => b.count - a.count || compareVersionsDesc(a.version, b.version));
+
+        const top = entries.slice(0, 8);
+        const maxCount = top.length ? top[0].count : 0;
+
+        top.forEach((e, i) => {
+          const row = document.createElement('div');
+          row.className = 'rank-row' + (e.count === maxCount ? ' best' : '');
+          const pct = Math.round((e.count / validMods.length) * 100);
+          row.innerHTML = `
+        <div class="rank-left">
+          <span class="rank-badge">${i + 1}</span>
+          <span>${capitalize(e.loader)} · ${e.version}</span>
+        </div>
+        <div class="rank-bar-wrap"><div class="rank-bar" style="width:${pct}%"></div></div>
+        <div class="rank-count">${e.count}/${validMods.length} сумісні</div>
+        <button class="small applyCombo" data-loader="${e.loader}" data-version="${e.version}">Застосувати</button>
+      `;
+          autoResults.appendChild(row);
+        });
+
+        autoResults.querySelectorAll('.applyCombo').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedLoader = btn.dataset.loader;
+            state.selectedVersion = btn.dataset.version;
+            state.mode = 'manual';
+            versionSelect.value = state.selectedVersion;
+            loaderSelect.value = state.selectedLoader;
+            render();
+          });
+        });
+      }
+
+      function renderModList() {
+        modListEl.innerHTML = '';
+
+        if (state.groupMode === 'split') {
+          const groups = [
+            { key: 'both', title: 'Клієнт + сервер', mods: [] },
+            { key: 'client', title: 'Тільки клієнт', mods: [] },
+            { key: 'server', title: 'Тільки сервер', mods: [] },
+            { key: 'unknown', title: 'Не вказано / помилка', mods: [] }
+          ];
+          const byKey = Object.fromEntries(groups.map(g => [g.key, g]));
+          state.mods.forEach(mod => {
+            const key = mod.error || !mod.project ? 'unknown' : sideInfo(mod.project).key;
+            byKey[key].mods.push(mod);
+          });
+          groups.forEach(g => {
+            if (!g.mods.length) return;
+            const heading = document.createElement('div');
+            heading.className = 'group-heading';
+            heading.innerHTML = `<span>${g.title}</span><span class="line"></span><span class="count">${g.mods.length}</span>`;
+            modListEl.appendChild(heading);
+            g.mods.forEach(mod => modListEl.appendChild(buildModRow(mod)));
+          });
+        } else {
+          state.mods.forEach(mod => modListEl.appendChild(buildModRow(mod)));
+        }
+
+        wireModListEvents();
+      }
+
+      function buildModRow(mod) {
+        const st = mod.error ? 'gray' : modStatus(mod, state.selectedVersion, state.selectedLoader);
+        const row = document.createElement('div');
+        row.className = 'mod-row' + (state.openSlug === mod.slug ? ' open' : '');
+
+        const title = mod.project ? mod.project.title : mod.slug;
+        const icon = mod.project && mod.project.icon_url ? mod.project.icon_url : '';
+        const side = mod.project ? sideInfo(mod.project) : null;
+
+        const head = document.createElement('div');
+        head.className = 'mod-head';
+        head.innerHTML = `
+      <span class="mod-chevron">▶</span>
+      ${icon ? `<img class="mod-icon" src="${icon}" alt="">` : `<span class="mod-icon"></span>`}
+      <span class="mod-title">${escapeHtml(title)}</span>
+      ${side ? `<span class="side-badge">${side.label}</span>` : ''}
+      <span class="mod-tag ${st === 'unset' ? 'gray' : st}">${mod.error ? 'помилка' : statusLabel[st]}</span>
+      <button class="mod-remove" title="Прибрати" data-slug="${mod.slug}">✕</button>
+    `;
+        head.addEventListener('click', (e) => {
+          if (e.target.closest('.mod-remove')) return;
+          state.openSlug = state.openSlug === mod.slug ? null : mod.slug;
+          render();
+        });
+        row.appendChild(head);
+
+        const detail = document.createElement('div');
+        detail.className = 'mod-detail';
+        if (mod.error) {
+          detail.innerHTML = `<p style="margin:0 0 8px;color:var(--red);">${escapeHtml(mod.error)}</p>
+        <button class="small retry-inline" data-slug="${mod.slug}">Спробувати ще раз</button>`;
+        } else {
+          const loaderList = [...mod.index.loaders].sort();
+          const versionList = [...mod.index.gameVersions].sort(compareVersionsDesc);
+          const description = mod.project && mod.project.description ? mod.project.description : '';
+          const body = mod.project && mod.project.body ? mod.project.body : '';
+          const gallery = mod.project && Array.isArray(mod.project.gallery) ? mod.project.gallery : [];
+          const fullOpen = state.openFullDesc.has(mod.slug);
+          detail.innerHTML = `
+        ${description ? `<p class="detail-desc">${escapeHtml(description)}</p>` : ''}
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h4>Завантажувачі</h4>
+            <div class="chip-set">${loaderList.length ? loaderList.map(l => `<span class="chip">${capitalize(l)}</span>`).join('') : '<span class="chip dim">немає даних</span>'}</div>
+          </div>
+          <div class="detail-block">
+            <h4>Версії гри (${versionList.length})</h4>
+            <div class="chip-set">${versionList.slice(0, 24).map(v => `<span class="chip">${v}</span>`).join('') || '<span class="chip dim">немає даних</span>'}${versionList.length > 24 ? `<span class="chip dim">+${versionList.length - 24}</span>` : ''}</div>
+          </div>
+        </div>
+        ${gallery.length ? `
+          <div class="detail-block" style="margin-top:14px;">
+            <h4>Галерея (${gallery.length})</h4>
+            <div class="gallery-grid">
+              ${gallery.map((g, i) => `
+                <button class="gallery-thumb" data-slug="${mod.slug}" data-idx="${i}" title="${escapeHtml(g.title || '')}">
+                  <img src="${g.url}" alt="${escapeHtml(g.title || '')}" loading="lazy">
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${body ? `
+          <button class="small ghost full-desc-toggle" data-slug="${mod.slug}" style="margin-top:10px;">${fullOpen ? 'Згорнути опис ▲' : 'Показати повний опис ▼'}</button>
+          <div class="full-desc-body${fullOpen ? ' open' : ''}" id="fulldesc-${mod.slug}">${renderMarkdown(body)}</div>
+        ` : ''}
+        <div class="detail-link-wrap">
+          <a class="detail-link" href="${mod.url}" target="_blank" rel="noopener">Відкрити на Modrinth ↗</a>
+        </div>
+      `;
+        }
+        row.appendChild(detail);
+        return row;
+      }
+
+      function wireModListEvents() {
+        modListEl.querySelectorAll('.mod-remove').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.mods = state.mods.filter(m => m.slug !== btn.dataset.slug);
+            populateFilterOptions();
+            render();
+          });
+        });
+        modListEl.querySelectorAll('.retry-inline').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            btn.textContent = 'Завантаження...';
+            btn.disabled = true;
+            const fresh = await fetchMod(btn.dataset.slug);
+            const i = state.mods.findIndex(m => m.slug === btn.dataset.slug);
+            if (i >= 0) state.mods[i] = fresh;
+            populateFilterOptions();
+            render();
+          });
+        });
+        modListEl.querySelectorAll('.full-desc-toggle').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const slug = btn.dataset.slug;
+            if (state.openFullDesc.has(slug)) state.openFullDesc.delete(slug);
+            else state.openFullDesc.add(slug);
+            render();
+          });
+        });
+        modListEl.querySelectorAll('.gallery-thumb').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mod = state.mods.find(m => m.slug === btn.dataset.slug);
+            if (!mod) return;
+            openLightbox(mod, parseInt(btn.dataset.idx, 10));
+          });
+        });
+      }
+
+      // ---------- lightbox ----------
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCounter = document.getElementById('lightboxCounter');
+      const lightboxTitle = document.getElementById('lightboxTitle');
+      const lightboxDesc = document.getElementById('lightboxDesc');
+      let lbGallery = [];
+      let lbIndex = 0;
+      const imageCache = []; // Persistent cache to prevent garbage collection from canceling network requests
+
+      function openLightbox(mod, idx) {
+        lbGallery = (mod.project && mod.project.gallery) || [];
+        lbIndex = idx;
+        preloadGalleryImages();
+        showLightboxImage();
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function preloadGalleryImages() {
+        if (!lbGallery || !lbGallery.length) return;
+        lbGallery.forEach(g => {
+          [g.url, g.raw_url].forEach(url => {
+            if (url && !imageCache.some(img => img.src === url)) {
+              const img = new Image();
+              img.src = url;
+              imageCache.push(img);
+            }
+          });
+        });
+      }
+
+      function showLightboxImage() {
+        const g = lbGallery[lbIndex];
+        if (!g) return;
+
+        const targetSrc = g.raw_url || g.url;
+        const targetIndex = lbIndex;
+
+        // Set caption & counter immediately
+        if (lightboxCounter) {
+          lightboxCounter.textContent = lbGallery.length > 1 ? `${lbIndex + 1} / ${lbGallery.length}` : '';
+        }
+        lightboxTitle.textContent = g.title || '';
+        lightboxDesc.textContent = g.description || '';
+        document.getElementById('lightboxPrev').style.display = lbGallery.length > 1 ? 'block' : 'none';
+        document.getElementById('lightboxNext').style.display = lbGallery.length > 1 ? 'block' : 'none';
+
+        // Hide current image until high quality photo is fully loaded (prevents jumpy resizing)
+        lightboxImg.classList.add('loading');
+
+        const tempImg = new Image();
+        const onImageReady = () => {
+          if (lbIndex === targetIndex && lightbox.classList.contains('open')) {
+            lightboxImg.src = targetSrc;
+            lightboxImg.alt = g.title || '';
+            lightboxImg.classList.remove('loading');
+          }
+        };
+
+        if (tempImg.complete && tempImg.naturalWidth !== 0) {
+          onImageReady();
+        } else {
+          tempImg.onload = onImageReady;
+          tempImg.onerror = () => {
+            if (targetSrc !== g.url && g.url) {
+              lightboxImg.src = g.url;
+            }
+            lightboxImg.classList.remove('loading');
+          };
+          tempImg.src = targetSrc;
+          if (!imageCache.some(img => img.src === targetSrc)) {
+            imageCache.push(tempImg);
+          }
+        }
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      document.getElementById('lightboxClose').addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeLightbox();
+      });
+
+      document.getElementById('lightboxPrev').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (lbGallery.length <= 1) return;
+        lbIndex = (lbIndex - 1 + lbGallery.length) % lbGallery.length;
+        showLightboxImage();
+      });
+
+      document.getElementById('lightboxNext').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (lbGallery.length <= 1) return;
+        lbIndex = (lbIndex + 1) % lbGallery.length;
+        showLightboxImage();
+      });
+
+      // Clicking on left/right half of screen or image navigates photos; modal ONLY closes via ✕ or Esc key
+      lightbox.addEventListener('click', (e) => {
+        if (e.target.closest('.lightbox-close')) return;
+        if (lbGallery.length <= 1) return;
+
+        const rect = lightbox.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        if (clickX < rect.width / 2) {
+          lbIndex = (lbIndex - 1 + lbGallery.length) % lbGallery.length;
+        } else {
+          lbIndex = (lbIndex + 1) % lbGallery.length;
+        }
+        showLightboxImage();
+      });
+
+      // Mouse Wheel Navigation - scroll photos instantly
+      let wheelThrottle = false;
+      lightbox.addEventListener('wheel', (e) => {
+        if (!lightbox.classList.contains('open') || lbGallery.length <= 1) return;
+        e.preventDefault();
+        if (wheelThrottle) return;
+        wheelThrottle = true;
+        setTimeout(() => { wheelThrottle = false; }, 120);
+        if (e.deltaY > 0 || e.deltaX > 0) {
+          lbIndex = (lbIndex + 1) % lbGallery.length;
+          showLightboxImage();
+        } else if (e.deltaY < 0 || e.deltaX < 0) {
+          lbIndex = (lbIndex - 1 + lbGallery.length) % lbGallery.length;
+          showLightboxImage();
+        }
+      }, { passive: false });
+
+      // Touch Swipe Navigation
+      let touchStartX = 0;
+      let touchStartY = 0;
+      lightbox.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      lightbox.addEventListener('touchend', (e) => {
+        if (!lightbox.classList.contains('open') || lbGallery.length <= 1) return;
+        if (e.changedTouches.length === 1) {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) {
+              lbIndex = (lbIndex + 1) % lbGallery.length;
+              showLightboxImage();
+            } else {
+              lbIndex = (lbIndex - 1 + lbGallery.length) % lbGallery.length;
+              showLightboxImage();
+            }
+          }
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        if (!lightbox.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft' && lbGallery.length > 1) {
+          lbIndex = (lbIndex - 1 + lbGallery.length) % lbGallery.length;
+          showLightboxImage();
+        }
+        if (e.key === 'ArrowRight' && lbGallery.length > 1) {
+          lbIndex = (lbIndex + 1) % lbGallery.length;
+          showLightboxImage();
+        }
+      });
+
+      function escapeHtml(s) {
+        const div = document.createElement('div');
+        div.textContent = s ?? '';
+        return div.innerHTML;
+      }
+
+      // ---------- events ----------
+      checkBtn.addEventListener('click', runCheck);
+      clearBtn.addEventListener('click', () => {
+        urlInput.value = '';
+        state.mods = [];
+        fetchStatus.textContent = '';
+        populateFilterOptions();
+        render();
+      });
+
+      modeManualBtn.addEventListener('click', () => { state.mode = 'manual'; render(); });
+      modeAutoBtn.addEventListener('click', () => { state.mode = 'auto'; render(); });
+      groupAllBtn.addEventListener('click', () => { state.groupMode = 'all'; render(); });
+      groupSplitBtn.addEventListener('click', () => { state.groupMode = 'split'; render(); });
+
+      versionSelect.addEventListener('change', () => { state.selectedVersion = versionSelect.value; render(); });
+      loaderSelect.addEventListener('change', () => { state.selectedLoader = loaderSelect.value; render(); });
+
+      // ---------- share links ----------
+      function encodeShareData(data) {
+        const json = JSON.stringify(data);
+        return btoa(unescape(encodeURIComponent(json)))
+          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeShareData(str) {
+        str = str.replace(/-/g, '+').replace(/_/g, '/');
+        while (str.length % 4) str += '=';
+        const json = decodeURIComponent(escape(atob(str)));
+        return JSON.parse(json);
+      }
+
+      function buildHeadIconHTML(nick, service, size) {
+        const safeNick = escapeHtml(nick);
+        if (service === 'microsoft') {
+          return `<span class="head-icon mc-head" style="width:${size}px;height:${size}px;">` +
+            `<img src="https://mc-heads.net/avatar/${encodeURIComponent(nick)}/${size}" alt="${safeNick}" ` +
+            `onerror="this.onerror=null;this.parentElement.classList.add('head-fallback');this.remove();"></span>`;
+        }
+        // ely.by: crop the face (and hat overlay) out of the raw skin texture, no canvas/CORS needed
+        const scale = size / 8;
+        const full = Math.round(scale * 64);
+        const off = Math.round(scale * 8);
+        const offHat = Math.round(scale * 40);
+        const url = `https://skinsystem.ely.by/skins/${encodeURIComponent(nick)}.png`;
+        return `<span class="head-icon ely-head" style="width:${size}px;height:${size}px;">` +
+          `<img src="${url}" style="width:${full}px;height:${full}px;top:-${off}px;left:-${off}px;" alt="${safeNick}" ` +
+          `onerror="this.onerror=null;this.parentElement.classList.add('head-fallback');this.remove();">` +
+          `<img src="${url}" style="width:${full}px;height:${full}px;top:-${off}px;left:-${offHat}px;" alt="" ` +
+          `onerror="this.remove();"></span>`;
+      }
+
+      function serviceLabel(service) {
+        return service === 'microsoft' ? 'Microsoft' : 'Ely.by';
+      }
+
+      function showSharedBanner(by) {
+        sharedBanner.style.display = 'flex';
+        if (by && by.nick) {
+          sharedBannerAvatar.innerHTML = buildHeadIconHTML(by.nick, by.service, 40);
+          sharedBannerTitle.textContent = `Поділився модами: ${by.nick}`;
+          sharedBannerSub.textContent = `Через ${serviceLabel(by.service)}`;
+        } else {
+          sharedBannerAvatar.innerHTML = '';
+          sharedBannerTitle.textContent = 'Список модів, яким поділилися';
+          sharedBannerSub.textContent = '';
+        }
+      }
+
+      function resetShareModal() {
+        shareStepChoice.style.display = '';
+        shareNickForm.style.display = 'none';
+        shareResult.style.display = 'none';
+        shareNickInput.value = '';
+        state.shareService = 'microsoft';
+        serviceMicrosoftBtn.classList.add('active');
+        serviceElyBtn.classList.remove('active');
+        updateAvatarPreview();
+      }
+
+      function updateAvatarPreview() {
+        const nick = shareNickInput.value.trim();
+        if (!nick) {
+          avatarPreview.innerHTML = '<span class="ap-empty">Введи нікнейм для перегляду іконки</span>';
+          return;
+        }
+        avatarPreview.innerHTML = buildHeadIconHTML(nick, state.shareService, 44) +
+          `<span class="ap-nick">${escapeHtml(nick)} · ${serviceLabel(state.shareService)}</span>`;
+      }
+
+      function openShareModal() {
+        if (!state.mods.length) { fetchStatus.textContent = 'Немає чим ділитися — спершу перевір моди.'; return; }
+        resetShareModal();
+        shareModal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeShareModal() {
+        shareModal.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      function generateShareLink(by) {
+        const payload = { v: 1, slugs: state.mods.map(m => m.slug) };
+        if (state.selectedVersion) payload.ver = state.selectedVersion;
+        if (state.selectedLoader) payload.loader = state.selectedLoader;
+        if (by) payload.by = by;
+        const encoded = encodeShareData(payload);
+        const link = `${location.origin}${location.pathname}#share=${encoded}`;
+        shareStepChoice.style.display = 'none';
+        shareNickForm.style.display = 'none';
+        shareResult.style.display = '';
+        shareLinkOutput.value = link;
+        shareCopyStatus.textContent = '';
+      }
+
+      shareBtn.addEventListener('click', openShareModal);
+      shareModalClose.addEventListener('click', closeShareModal);
+      shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShareModal(); });
+
+      shareJustBtn.addEventListener('click', () => generateShareLink(null));
+      shareWithNickBtn.addEventListener('click', () => {
+        shareStepChoice.style.display = 'none';
+        shareNickForm.style.display = '';
+        shareNickInput.focus();
+      });
+      shareNickBack.addEventListener('click', () => {
+        shareNickForm.style.display = 'none';
+        shareStepChoice.style.display = '';
+      });
+      shareNickInput.addEventListener('input', updateAvatarPreview);
+      serviceMicrosoftBtn.addEventListener('click', () => {
+        state.shareService = 'microsoft';
+        serviceMicrosoftBtn.classList.add('active');
+        serviceElyBtn.classList.remove('active');
+        updateAvatarPreview();
+      });
+      serviceElyBtn.addEventListener('click', () => {
+        state.shareService = 'ely';
+        serviceElyBtn.classList.add('active');
+        serviceMicrosoftBtn.classList.remove('active');
+        updateAvatarPreview();
+      });
+      shareNickConfirm.addEventListener('click', () => {
+        const nick = shareNickInput.value.trim();
+        if (!nick) { shareNickInput.focus(); return; }
+        generateShareLink({ nick, service: state.shareService });
+      });
+
+      shareLinkCopy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(shareLinkOutput.value);
+          shareCopyStatus.textContent = 'Скопійовано!';
+        } catch (e) {
+          shareLinkOutput.select();
+          document.execCommand('copy');
+          shareCopyStatus.textContent = 'Скопійовано!';
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && shareModal.classList.contains('open')) closeShareModal();
+      });
+
+      // ---------- load a shared link on page open ----------
+      async function tryLoadFromShareLink() {
+        const hash = window.location.hash;
+        if (!hash || hash.indexOf('#share=') !== 0) return false;
+        let data;
+        try {
+          data = decodeShareData(hash.slice('#share='.length));
+        } catch (e) {
+          fetchStatus.textContent = 'Не вдалося розпізнати посилання поділу.';
+          return false;
+        }
+        if (!data || !Array.isArray(data.slugs) || !data.slugs.length) return false;
+
+        urlInput.value = data.slugs.map(s => 'https://modrinth.com/mod/' + s).join('\n');
+        await runCheck();
+
+        if (data.ver) { state.selectedVersion = data.ver; versionSelect.value = data.ver; }
+        if (data.loader) { state.selectedLoader = data.loader; loaderSelect.value = data.loader; }
+        if (data.ver || data.loader) render();
+
+        const by = (data.by && data.by.nick && data.by.service) ? data.by : null;
+        showSharedBanner(by);
+        return true;
+      }
+
+      loadBtnTrigger.addEventListener('click', () => loadInput.click());
+      loadInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!data.mods || !Array.isArray(data.mods)) throw new Error('Невірний формат файлу');
+          state.mods = data.mods.map(m => {
+            const rec = { slug: m.slug, url: m.url, project: m.project, versions: m.versions, error: m.error || null };
+            buildIndex(rec);
+            return rec;
+          });
+          urlInput.value = state.mods.map(m => m.url).join('\n');
+          fetchStatus.textContent = `Завантажено збережений набір: ${state.mods.length} мод(ів) (збережено ${new Date(data.savedAt).toLocaleString('uk-UA')}).`;
+          populateFilterOptions();
+          render();
+        } catch (err) {
+          fetchStatus.textContent = 'Не вдалося прочитати файл: ' + err.message;
+        }
+        loadInput.value = '';
+      });
+
+      (async function init() {
+        const loadedFromShare = await tryLoadFromShareLink();
+        if (!loadedFromShare) render();
+      })();
+    })();
+  </script>
+</body>
+
+</html>
