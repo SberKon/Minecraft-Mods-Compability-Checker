@@ -1588,7 +1588,10 @@
       function parseEntry(line) {
         line = line.trim();
         if (!line) return null;
-        // CurseForge full URL
+        // CurseForge full URL — either the normal /category/subcategory/slug form,
+        // or the numeric /projects/12345 form (redirect link)
+        const cfIdM = line.match(/(?:www\.)?curseforge\.com\/projects\/(\d+)/i);
+        if (cfIdM) return { cfPath: cfIdM[1], source: 'curseforge' };
         const cfM = line.match(/(?:www\.)?curseforge\.com\/([^/]+\/[^/]+\/[^/\s?#]+)/i);
         if (cfM) return { cfPath: cfM[1], source: 'curseforge' };
         // Modrinth URL
@@ -1693,22 +1696,44 @@
         });
       }
 
+      // Detect CurseForge "Environment" (Client / Server / Client & Server) from the
+      // per-file version tags (cfwidget includes "Client"/"Server" among files[].versions).
+      // If a project never tags any file this way (common for older mods), we fall back
+      // to 'unknown', matching Modrinth's own "not specified" state.
+      function computeCFEnvironment(cfData) {
+        const files = cfData.files || [];
+        let sawClient = false, sawServer = false, sawAny = false;
+        files.forEach(f => {
+          (f.versions || []).forEach(v => {
+            const lc = v.toLowerCase();
+            if (lc === 'client') { sawClient = true; sawAny = true; }
+            if (lc === 'server') { sawServer = true; sawAny = true; }
+          });
+        });
+        if (!sawAny) return { client_side: 'unknown', server_side: 'unknown' };
+        return {
+          client_side: sawClient ? 'required' : 'unsupported',
+          server_side: sawServer ? 'required' : 'unsupported'
+        };
+      }
+
       // Convert cfwidget response to a Modrinth-compatible project shape
       function cfToProject(cfData) {
+        const env = computeCFEnvironment(cfData);
         return {
           title: cfData.title || cfData.slug || '',
           description: cfData.summary || '',
           body: cfData.description || '',
           icon_url: cfData.thumbnail || '',
-          // CurseForge doesn't expose client/server side info via cfwidget
-          client_side: 'unknown',
-          server_side: 'unknown',
+          client_side: env.client_side,
+          server_side: env.server_side,
           gallery: [] // cfwidget does not expose gallery images
         };
       }
 
       async function fetchCurseForgeMod(cfPath) {
-        const slug = cfPath.split('/').pop();
+        const isNumericId = /^\d+$/.test(cfPath);
+        const slug = isNumericId ? cfPath : cfPath.split('/').pop();
         const record = { slug, cfPath, source: 'curseforge', url: 'https://www.curseforge.com/' + cfPath, project: null, versions: null, error: null };
         try {
           const res = await fetch(`${CF_API}/${cfPath}`);
@@ -1717,6 +1742,11 @@
           if (cfData.error) throw new Error(cfData.error);
           record.project = cfToProject(cfData);
           record.versions = normalizeCFVersions(cfData);
+          // For numeric /projects/ID links, cfwidget resolves the real category/slug —
+          // use that canonical URL instead of the raw ID link
+          const canonicalUrl = cfData.urls && cfData.urls.curseforge;
+          if (canonicalUrl) record.url = canonicalUrl;
+          if (cfData.slug) record.slug = cfData.slug;
         } catch (e) {
           record.error = e.message || 'Помилка завантаження CurseForge';
         }
